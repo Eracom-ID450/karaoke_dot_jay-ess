@@ -31,6 +31,48 @@
 		k.play();
 	</script>
  *
+ * everything you can style
+	.karaoke {}
+	.karaoke.karaoke-playing {}
+
+	.karaoke-lines {}
+
+	.karaoke-line {}
+	.karaoke-line.karaoke-past {}
+	.karaoke-line.karaoke-current {}
+	.karaoke-line.karaoke-future {}
+	.karaoke-line.karaoke-empty {}
+	.karaoke-line[data-offset="-1"] {}
+	.karaoke-line[data-offset="1"] {}
+
+	.karaoke-word {}
+	.karaoke-word.karaoke-past {}
+	.karaoke-word.karaoke-current {}
+	.karaoke-word.karaoke-future {}
+	.karaoke-line.karaoke-current .karaoke-word.karaoke-current {}
+
+	.karaoke-syllable {}
+	.karaoke-syllable.karaoke-past {}
+	.karaoke-syllable.karaoke-current {}
+	.karaoke-syllable.karaoke-future {}
+	.karaoke-word.karaoke-current .karaoke-syllable.karaoke-current {}
+
+	.karaoke-images {}
+
+	.karaoke-image {}
+	.karaoke-image.karaoke-past {}
+	.karaoke-image.karaoke-current {}
+	.karaoke-image.karaoke-future {}
+ *
+ *   CSS variables, for calc(): --karaoke-index on .karaoke (the current line's number);
+ *   --karaoke-offset and --karaoke-distance on each .karaoke-line and .karaoke-image
+ *   (-1 = previous line, 0 = current, 1 = next…; distance has no sign).
+ *   e.g. .karaoke-line { opacity: calc(1 - var(--karaoke-distance) * .2); }
+ *
+ *   if a plugin is used, the parent .karaoke element also gets a .karaoke-<name>, 
+ *   which you can use to avoid conflicts in your styling code.
+ *
+ *
  * ── Options ────────────────────────────────────────────────────────────────────────────────
  *   compressWhitespace (true)  Empty stretches (intro, blank [mm:ss] lines) last at most `maxGap` seconds.
  *   maxGap             (1)     Max seconds an empty stretch may last when compressing.
@@ -42,6 +84,20 @@
  *                              'word'  inside their word's <span>, before or after its text
  *                              'aside' all together in a div.karaoke-images next to div.karaoke-lines
  *   onLine, onWord, onEnd      Shortcuts for k.on('line' | 'word' | 'end', fn).
+ *
+ * example with options:
+	<script type="module">
+		const k = new Karaoke(document.getElementById('stage'), {
+			compressWhitespace: true,                       // shorten long gaps…
+			maxGap: 2,                                      // …to 2 seconds at most
+			autoplay: true,                                 // start as soon as the .lrc is loaded
+			loop: true,                                     // and start over at the end
+			plugins: [['yhchi', { oneWord: false }]],       // a plugin, with its options
+			images: 'aside',                                // all images in div.karaoke-images
+			onLine: ({ index, line }) => console.log(index, line && line.text),
+		});
+		await k.load('song.lrc');
+	</script>
  *
  * ── DOM ────────────────────────────────────────────────────────────────────────────────────
  *   <div class="karaoke karaoke-<plugin> [karaoke-playing]" style="--karaoke-index: 3">
