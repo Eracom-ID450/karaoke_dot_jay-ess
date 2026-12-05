@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>denis-burn-through — words</title>
+	<link rel="stylesheet" href="../plugins/karaoke-denis-burn-through.css">
+	<style>
+		body { margin: 0; }
+		#stage { position: fixed; inset: 0; }
+	</style>
+</head>
+<body>
+	<main id="stage"></main>
+	<script src="../karaoke.js"></script>
+	<script src="../plugins/karaoke-denis-burn-through.js"></script>
+	<script type="module">
+		const k = new Karaoke(document.getElementById('stage'), { plugins: ['denis-burn-through'], loop: true });
+		await k.load('../lorem-ipsum_words.lrc');
+		k.play();
+		document.onclick = () => k.toggle(); // click to pause / play
+	</script>
+</body>
+</html>

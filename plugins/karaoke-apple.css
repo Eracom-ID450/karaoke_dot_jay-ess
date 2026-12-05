@@ -1,0 +1,82 @@
+/* karaoke-apple — see karaoke-apple.js */
+
+.karaoke-apple {
+	background: linear-gradient(160deg, #4a3168 0%, #221a38 55%, #0f0d18 100%);
+	color: #fff;
+	font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, sans-serif;
+}
+
+.karaoke-apple .karaoke-lines {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	box-sizing: border-box;
+	max-width: 52rem;
+	margin: 0 auto;
+	padding: 0 7vw;
+}
+
+.karaoke-apple .karaoke-line {
+	margin: 0 0 .55em;
+	font-size: clamp(1.7rem, 5vw, 3rem);
+	font-weight: 600;
+	line-height: 1.2;
+	letter-spacing: -.015em;
+	transform: translateY(var(--apple-shift, 0px));
+	/* lines below the current one start moving a little later: a soft cascade */
+	transition:
+		transform .7s cubic-bezier(.22, 1, .36, 1) calc(clamp(0, var(--karaoke-offset), 8) * 45ms),
+		opacity .4s,
+		filter .4s;
+	/* upcoming: slightly transparent, slightly blurred, a touch more further down */
+	opacity: .45;
+	filter: blur(calc(clamp(1, var(--karaoke-distance), 4) * .5px));
+}
+
+.karaoke-apple .karaoke-line.karaoke-current {
+	opacity: 1;
+	filter: none;
+}
+
+.karaoke-apple .karaoke-line.karaoke-past {
+	opacity: .15;
+	filter: blur(2px);
+}
+
+/* Words: the current one is bold. Each word reserves the width of its bold version
+   (the hidden ::after), so the line does not wobble as the bold moves along. */
+.karaoke-apple .karaoke-word {
+	display: inline-grid;
+	justify-items: center;
+	transition: opacity .2s;
+}
+.karaoke-apple .karaoke-word::after {
+	content: attr(data-text);
+	font-weight: 800;
+	height: 0;
+	overflow: hidden;
+	visibility: hidden;
+}
+.karaoke-apple .karaoke-line.karaoke-current .karaoke-word.karaoke-future,
+.karaoke-apple .karaoke-word.karaoke-current .karaoke-syllable.karaoke-future {
+	opacity: .5;
+}
+.karaoke-apple .karaoke-syllable {
+	transition: opacity .2s;
+}
+.karaoke-apple .karaoke-word.karaoke-current {
+	font-weight: 800;
+}
+
+/* instrumental gaps: breathing dots */
+.karaoke-apple .karaoke-empty::before {
+	content: "• • •";
+	display: inline-block;
+}
+.karaoke-apple .karaoke-empty.karaoke-current::before {
+	animation: karaoke-apple-breathe 1.6s ease-in-out infinite;
+}
+@keyframes karaoke-apple-breathe {
+	50% { transform: scale(1.15); opacity: .6; }
+}

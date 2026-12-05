@@ -1,0 +1,40 @@
+/* karaoke-alec-opacity-roll — see karaoke-alec-opacity-roll.js */
+
+.karaoke-alec-opacity-roll {
+	background: #000;
+	color: #fff;
+	font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.karaoke-alec-opacity-roll .karaoke-lines {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+}
+
+/* Every line is centred on the middle of the screen, then moved and shrunk by the JS. */
+.karaoke-alec-opacity-roll .karaoke-line {
+	position: absolute;
+	top: 50%;
+	left: 0;
+	right: 0;
+	margin: 0;
+	padding: 0 6vw;
+	font-size: clamp(1.8rem, 5.5vw, 4.5rem);
+	font-weight: 700;
+	line-height: 1.1;
+	text-align: center;
+	transform: translateY(calc(var(--roll-y, 0px) - 50%)) scale(var(--roll-scale, 1));
+	opacity: max(0, 1 - var(--karaoke-distance) * .22);
+	transition: transform .6s cubic-bezier(.3, 0, .2, 1), opacity .6s;
+}
+
+/* within the current line, words not yet sung are a little dimmer */
+.karaoke-alec-opacity-roll .karaoke-line.karaoke-current .karaoke-word.karaoke-future,
+.karaoke-alec-opacity-roll .karaoke-word.karaoke-current .karaoke-syllable.karaoke-future {
+	opacity: .4;
+}
+.karaoke-alec-opacity-roll .karaoke-word,
+.karaoke-alec-opacity-roll .karaoke-syllable {
+	transition: opacity .15s;
+}

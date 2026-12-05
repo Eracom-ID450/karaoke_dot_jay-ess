@@ -1,0 +1,50 @@
+/* karaoke-spotify — see karaoke-spotify.js */
+
+.karaoke-spotify {
+	background: #7f7f7f;
+	color: #000;
+	font-family: "Circular", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.karaoke-spotify .karaoke-lines {
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	box-sizing: border-box;
+	max-width: 48rem;
+	margin: 0 auto;
+	padding: 0 6vw;
+	transform: translateY(var(--spotify-shift, 0px));
+	transition: transform .5s cubic-bezier(.3, 0, .2, 1);
+}
+
+.karaoke-spotify .karaoke-line {
+	margin: 0 0 .45em;
+	font-size: clamp(1.6rem, 4.6vw, 2.6rem);
+	font-weight: 700;
+	line-height: 1.25;
+	letter-spacing: -.01em;
+	color: #000;
+	transition: color .25s;
+}
+
+.karaoke-spotify .karaoke-line.karaoke-past,
+.karaoke-spotify .karaoke-line.karaoke-current {
+	color: #fff;
+}
+
+/* with word timing, the current line fills in word by word */
+.karaoke-spotify .karaoke-word,
+.karaoke-spotify .karaoke-syllable {
+	transition: color .15s;
+}
+.karaoke-spotify .karaoke-line.karaoke-current .karaoke-word.karaoke-future,
+.karaoke-spotify .karaoke-word.karaoke-current .karaoke-syllable.karaoke-future {
+	color: #000;
+}
+
+/* instrumental gaps */
+.karaoke-spotify .karaoke-empty::before {
+	content: "♪";
+}
