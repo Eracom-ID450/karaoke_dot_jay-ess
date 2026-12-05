@@ -20,11 +20,11 @@
 		k.play();
 	</script>
  *
- * example with a plugin (copy plugins/karaoke-debug.* to start your own):
-	<link rel="stylesheet" href="plugins/karaoke-debug.css">
+ * example with a plugin (copy karaoke-debug.* to start your own):
+	<link rel="stylesheet" href="karaoke-debug.css">
 	<main id="stage"></main>
 	<script src="karaoke.js"></script>
-	<script src="plugins/karaoke-debug.js"></script>
+	<script src="karaoke-debug.js"></script>
 	<script type="module">
 		const k = new Karaoke(document.getElementById('stage'), { plugins: ['debug'] });
 		await k.load('song.lrc');
