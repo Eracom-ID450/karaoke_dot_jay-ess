@@ -47,3 +47,28 @@
 .karaoke-debug .karaoke-word.karaoke-current .karaoke-syllable.karaoke-future {
 	color: #999;
 }
+
+/* images: small, inline with the text, lit up while their word is sung */
+.karaoke-debug .karaoke-image {
+	height: 1.4em;
+	vertical-align: middle;
+	opacity: .35;
+}
+
+.karaoke-debug .karaoke-image.karaoke-current {
+	opacity: 1;
+	outline: 2px solid #ffbf00;
+}
+
+/* with images: 'aside', they sit in a row in the top right corner */
+.karaoke-debug .karaoke-images {
+	position: fixed;
+	top: 1rem;
+	right: 1rem;
+	display: flex;
+	gap: .5rem;
+}
+
+.karaoke-debug .karaoke-images .karaoke-image {
+	height: 3rem;
+}

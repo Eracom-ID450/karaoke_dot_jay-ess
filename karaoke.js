@@ -37,6 +37,10 @@
  *   autoplay           (false) Start playing as soon as lyrics are loaded.
  *   loop               (false) Restart from the top when the song ends ('end' is not emitted).
  *   plugins            ([])    Plugins to use: 'name' or ['name', { ...options }].
+ *   images             ('line') Where <img> tags from the .lrc go:
+ *                              'line'  in the line, before or after their word's <span>
+ *                              'word'  inside their word's <span>, before or after its text
+ *                              'aside' all together in a div.karaoke-images next to div.karaoke-lines
  *   onLine, onWord, onEnd      Shortcuts for k.on('line' | 'word' | 'end', fn).
  *
  * ── DOM ────────────────────────────────────────────────────────────────────────────────────
@@ -49,12 +53,20 @@
  *         <span class="karaoke-word …" data-index="2" data-text="dolor">
  *           <span class="karaoke-syllable karaoke-past|current|future" data-index="0">do</span><span …>lor</span>
  *         </span>
+ *     <div class="karaoke-images">                      (images: 'aside' only)
+ *       <img class="karaoke-image karaoke-past|current|future" data-line="0" data-word="1" data-offset="-3" …>
  *
  *   Every line is always in the page; plugins decide what to show. `offset` is the line's
  *   position relative to the current one (-1 = previous, 0 = current, 1 = next…), `distance`
  *   its absolute value. Words only exist with word timing (enhanced LRC); words of past lines are
  *   past, words of future lines are future. Syllables only exist inside words split by a tag with no
  *   space around it (`do<00:03.40>lor`); a word is current while any of its syllables is.
+ *
+ *   Images: `<img …>` tags in the .lrc become <img class="karaoke-image"> with every attribute
+ *   they had (except on… handlers); `src` is relative to the .lrc file. An image belongs to the
+ *   word it touches: `<img src="a.png">Lorem` comes before Lorem, `Lorem<img src="a.png">` after
+ *   it, and `<00:02.00><img src="a.png"> ` alone is a word of its own. It takes its word's
+ *   state (its line's, without word timing) and carries its line's data-offset / --karaoke-offset.
  *
  * ── Events ─────────────────────────────────────────────────────────────────────────────────
  *   k.on(type, fn) returns a function that removes the listener. fn receives one object:
@@ -63,7 +75,8 @@
  *   word    { index, word, el, lineIndex, line }           current word changed (word timing only)
  *   syllable { index, syllable, el, wordIndex, word, … }   current syllable changed (split words only)
  *   time    { time, lineProgress, wordProgress }           every update (each frame while playing)
- *   play, pause, end, resize                               playback state / container size changed
+ *   play, pause, end                                       playback state changed
+ *   resize                                                 container resized, or an inline image loaded
  *
  * ── Plugins ────────────────────────────────────────────────────────────────────────────────
  *   Karaoke.plugin('name', function (k, options) {
@@ -75,6 +88,7 @@
  *
  * Enhanced LRC (word timing) looks like `[00:01.00]Lorem <00:01.60>ipsum <00:02.80>do<00:03.40>lor`.
  * Each <mm:ss.xx> tag is when the text after it starts; one inside a word splits it into syllables.
+ * Images go anywhere in the text: `[00:01.00]<img src="low.jpg">Lorem <00:01.60><img src="rick.gif" class="roll">ipsum`.
  */
 (function (global) {
 	'use strict';
@@ -82,9 +96,24 @@
 	const TIME_TAG = /\[(\d+):(\d+(?:\.\d+)?)\]/g;
 	const WORD_TAG = /<(\d+):(\d+(?:\.\d+)?)>/g;
 	const META_TAG = /^\[([a-z]+):\s*(.*?)\s*\]$/i;
+	const IMG_TAG = /<img\b([^>]*)>/gi;
+	const IMG_ATTR = /([^\s=\/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+	const IMG = '\uE000'; // stands in for an image while the text is parsed
+	const LEADING_IMGS = /^[\s\uE000]*/;
 	const STATES = ['past', 'current', 'future'];
 	const toSeconds = (m, s) => Number(m) * 60 + Number(s);
 	const clamp01 = (x) => (x > 0 ? (x < 1 ? x : 1) : 0);
+	const stripImages = (raw) => raw.split(IMG).join('');
+	const countImages = (raw) => raw.split(IMG).length - 1;
+
+	// ' src="a.png" class=roll' -> { src: 'a.png', class: 'roll' }
+	function parseAttributes(source) {
+		const attributes = {};
+		for (const m of source.matchAll(IMG_ATTR)) {
+			attributes[m[1].toLowerCase()] = m[2] ?? m[3] ?? m[4] ?? '';
+		}
+		return attributes;
+	}
 
 	// "Lorem <00:01.60>ipsum <00:02.80>do<00:03.40>lor" -> [{ text, at, syllables }],
 	// `at` = seconds after the line starts. A tag inside a word (no space on either side) splits
@@ -118,7 +147,13 @@
 			}
 		}
 		for (const word of words) if (word.syllables.length < 2) word.syllables = null;
-		return words;
+		// `raw` keeps the image markers, `text` is what is sung.
+		return words.map((w) => ({
+			raw: w.text,
+			text: stripImages(w.text),
+			at: w.at,
+			syllables: w.syllables && w.syllables.map((p) => ({ text: stripImages(p.text), at: p.at })),
+		}));
 	}
 
 	function parse(text) {
@@ -131,10 +166,16 @@
 
 			const stamps = [...row.matchAll(TIME_TAG)];
 			if (stamps.length) {
-				const lyric = row.replace(TIME_TAG, '').trim();
+				const images = [];
+				const lyric = row
+					.replace(TIME_TAG, '')
+					.replace(IMG_TAG, (_, attributes) => images.push(parseAttributes(attributes)) && IMG)
+					.trim();
 				const words = parseWords(lyric, toSeconds(stamps[0][1], stamps[0][2]));
-				const plain = words ? words.map((w) => w.text).join('').trim() : lyric;
-				for (const [, m, s] of stamps) lines.push({ time: toSeconds(m, s), text: plain, words });
+				const plain = stripImages(words ? words.map((w) => w.raw).join('') : lyric).replace(/\s+/g, ' ').trim();
+				for (const [, m, s] of stamps) {
+					lines.push({ time: toSeconds(m, s), text: plain, raw: lyric, images, words });
+				}
 				continue;
 			}
 
@@ -168,12 +209,13 @@
 			const start = cursor;
 			const words = line.words && line.words.map((w) => ({
 				text: w.text,
+				raw: w.raw,
 				start: start + w.at,
 				syllables: w.syllables && w.syllables.map((s) => ({ text: s.text, start: start + s.at })),
 			}));
-			out.push({ time: line.time, text: line.text, start, words });
+			out.push({ time: line.time, text: line.text, raw: line.raw, images: line.images, start, words });
 			prevTime = line.time;
-			prevEmpty = line.text === '';
+			prevEmpty = !line.text && !line.images.length;
 		}
 		out = out.filter((l, i) => !out[i + 1] || out[i + 1].start > l.start);
 
@@ -194,30 +236,72 @@
 		return el;
 	}
 
+	function image(attributes, base) {
+		const el = document.createElement('img');
+		for (const [name, value] of Object.entries(attributes)) {
+			if (!/^on/i.test(name)) el.setAttribute(name, value);
+		}
+		if (base && attributes.src) el.setAttribute('src', new URL(attributes.src, base).href);
+		el.classList.add('karaoke-image', 'karaoke-future');
+		return el;
+	}
+
 	// Put a line's text into `el`, as word <span>s when it has word timing, and syllable <span>s
 	// inside words that have them. Spaces between words are plain text, outside the spans.
-	// Returns { words: [span], syllables: [[span] per word] }.
-	function fillLine(el, line) {
+	// Images are placed according to `mode` (see the `images` option); with 'aside' they are
+	// returned but not placed.
+	// Returns { words: [span], syllables: [[span] per word], images: [{ el, word }] }.
+	function fillLine(el, line, mode, base) {
+		const images = [];
+		const nextImage = (word) => {
+			const img = image(line.images[images.length], base);
+			if (word >= 0) img.dataset.word = word;
+			images.push({ el: img, word });
+			return img;
+		};
+
 		if (!line.words) {
-			el.textContent = line.text;
-			return { words: [], syllables: [] };
+			const nodes = [];
+			line.raw.split(IMG).forEach((text, k) => {
+				if (k) {
+					const img = nextImage(-1);
+					if (mode !== 'aside') nodes.push(img);
+				}
+				if (text) nodes.push(text);
+			});
+			el.replaceChildren(...nodes);
+			return { words: [], syllables: [], images };
 		}
+
 		const nodes = [];
 		const syllables = [];
 		const words = line.words.map((w, i) => {
 			const [, before, text, after] = w.text.match(/^(\s*)([\s\S]*?)(\s*)$/);
+			// images before the word's first letter go before it; the others after it
+			const lead = countImages(w.raw.match(LEADING_IMGS)[0]);
+			const pre = Array.from({ length: lead }, () => nextImage(i));
+			const post = Array.from({ length: countImages(w.raw) - lead }, () => nextImage(i));
+
 			if (before && nodes.length) nodes.push(' ');
 			const word = span('karaoke-word', i, text);
 			word.dataset.text = text;
 			const parts = w.syllables ? w.syllables.map((s, j) => span('karaoke-syllable', j, s.text.trim())) : [];
 			if (parts.length) word.replaceChildren(...parts);
 			syllables.push(parts);
-			nodes.push(word);
+			if (mode === 'word') {
+				word.prepend(...pre);
+				word.append(...post);
+				nodes.push(word);
+			} else if (mode === 'line') {
+				nodes.push(...pre, word, ...post);
+			} else {
+				nodes.push(word);
+			}
 			if (after) nodes.push(' ');
 			return word;
 		});
 		el.replaceChildren(...nodes);
-		return { words, syllables };
+		return { words, syllables, images };
 	}
 
 	function setState(el, state) {
@@ -242,7 +326,7 @@
 			this.options = Object.assign(
 				{
 					compressWhitespace: true, maxGap: 1, autoplay: false, loop: false,
-					plugins: [], onLine: null, onWord: null, onEnd: null,
+					plugins: [], images: 'line', onLine: null, onWord: null, onEnd: null,
 				},
 				options
 			);
@@ -251,6 +335,7 @@
 			this.lineEls = [];      // one <p> per timeline line
 			this.wordEls = [];      // per line, its word <span>s ([] without word timing)
 			this.syllableEls = [];  // per line, per word, its syllable <span>s ([] when not split)
+			this.imageEls = [];     // per line, its <img>s
 			this.index = -1;        // current line
 			this.word = -1;         // current word within that line
 			this.syllable = -1;     // current syllable within that word
@@ -264,11 +349,19 @@
 			this._startedAt = 0;    // performance.now() at last resume
 			this._raf = 0;
 			this._tick = this._tick.bind(this);
+			this._base = null;      // URL of the .lrc, for image paths
+			this._imageWords = [];  // per line, the word index of each image (-1 = the line itself)
 
 			container.classList.add('karaoke');
 			this.linesEl = document.createElement('div');
 			this.linesEl.className = 'karaoke-lines';
 			container.replaceChildren(this.linesEl);
+			this.imagesEl = null;
+			if (this.options.images === 'aside') {
+				this.imagesEl = document.createElement('div');
+				this.imagesEl.className = 'karaoke-images';
+				container.append(this.imagesEl);
+			}
 
 			if (typeof ResizeObserver !== 'undefined') {
 				this._resizeObserver = new ResizeObserver(() => this._emit('resize', {}));
@@ -354,10 +447,12 @@
 		async load(url) {
 			const res = await fetch(url);
 			if (!res.ok) throw new Error(`karaoke.js: failed to load ${url} (${res.status})`);
-			return this.loadText(await res.text());
+			return this.loadText(await res.text(), res.url);
 		}
 
-		loadText(text) {
+		/** `base`: where image paths in the text are relative to (default: the page). */
+		loadText(text, base = null) {
+			this._base = base;
 			this.pause();
 			this._elapsed = 0;
 			const { meta, lines } = parse(text);
@@ -480,13 +575,16 @@
 
 			this.lineEls.forEach((el, j) => {
 				const offset = j - i;
-				el.dataset.offset = offset;
-				el.style.setProperty('--karaoke-offset', offset);
-				el.style.setProperty('--karaoke-distance', Math.abs(offset));
+				for (const target of [el, ...this.imageEls[j]]) {
+					target.dataset.offset = offset;
+					target.style.setProperty('--karaoke-offset', offset);
+					target.style.setProperty('--karaoke-distance', Math.abs(offset));
+				}
 				const state = offset < 0 ? 'past' : offset === 0 ? 'current' : 'future';
 				if (this._states[j] === state) return;
 				this._states[j] = state;
 				setState(el, state);
+				this.imageEls[j].forEach((img, k) => this._imageWords[j][k] < 0 && setState(img, state));
 				this.wordEls[j].forEach((_, w) => this._setWordState(j, w, state === 'past' ? 'past' : 'future'));
 			});
 
@@ -525,9 +623,11 @@
 			}
 		}
 
-		// A word and its syllables: a current word's syllables start as future, then follow _setSyllable.
+		// A word, its images and its syllables: a current word's syllables start as future,
+		// then follow _setSyllable.
 		_setWordState(i, j, state) {
 			setState(this.wordEls[i][j], state);
+			this.imageEls[i].forEach((img, k) => this._imageWords[i][k] === j && setState(img, state));
 			for (const el of this.syllableEls[i][j]) setState(el, state === 'past' ? 'past' : 'future');
 		}
 
@@ -538,16 +638,27 @@
 			this._states = [];
 			this.wordEls = [];
 			this.syllableEls = [];
+			this.imageEls = [];
+			this._imageWords = [];
+			const mode = this.options.images;
+			const relayout = () => this._emit('resize', {});
 			this.lineEls = this.timeline.map((line, i) => {
 				const el = document.createElement('p');
-				el.className = 'karaoke-line' + (line.text ? '' : ' karaoke-empty');
+				el.className = 'karaoke-line' + (line.text || line.images.length ? '' : ' karaoke-empty');
 				el.dataset.index = i;
-				const { words, syllables } = fillLine(el, line);
+				const { words, syllables, images } = fillLine(el, line, mode, this._base);
+				for (const { el: img } of images) {
+					img.dataset.line = i;
+					if (mode !== 'aside') img.addEventListener('load', relayout);
+				}
 				this.wordEls.push(words);
 				this.syllableEls.push(syllables);
+				this.imageEls.push(images.map((img) => img.el));
+				this._imageWords.push(images.map((img) => img.word));
 				return el;
 			});
 			this.linesEl.replaceChildren(...this.lineEls);
+			if (this.imagesEl) this.imagesEl.replaceChildren(...this.imageEls.flat());
 			this._setLine(-1);
 			this._emit('render', { lineEls: this.lineEls });
 		}

@@ -12,6 +12,7 @@ plugins/karaoke-<name>.js     a plugin's behaviour (optional)
 plugins/karaoke-<name>.css    a plugin's look
 demos/<name>_lines.html       a plugin playing lorem-ipsum_lines.lrc (line timing)
 demos/<name>_words.html       a plugin playing lorem-ipsum_words.lrc (word timing)
+demos/debug_images.html       debug playing lorem-ipsum_images.lrc (word timing + images from images/)
 ```
 
 The example song is Lorem Ipsum: four lines in 3/4 at 100 bpm. In the words version, "dolor" is sung in two syllables (`do<00:03.40>lor`).
@@ -33,15 +34,18 @@ The example song is Lorem Ipsum: four lines in 3/4 at 100 bpm. In the words vers
 <div class="karaoke karaoke-yourname">                  ← the container; karaoke-playing while playing
   <div class="karaoke-lines">
     <p class="karaoke-line karaoke-current" data-offset="0" style="--karaoke-offset: 0; --karaoke-distance: 0">
-      <span class="karaoke-word karaoke-past">Johnny's</span>
-      <span class="karaoke-word karaoke-current">in</span>
-      <span class="karaoke-word karaoke-future">the</span> …
+      <span class="karaoke-word karaoke-past">Lorem</span>
+      <span class="karaoke-word karaoke-current">ipsum</span>
+      <span class="karaoke-word karaoke-future">
+        <span class="karaoke-syllable karaoke-future">do</span><span class="karaoke-syllable karaoke-future">lor</span>
+      </span>
 ```
 
 - Lines and words are `karaoke-past`, `karaoke-current` or `karaoke-future`. Blank lines are also `karaoke-empty`.
 - Words only exist when the `.lrc` has word timing (`<mm:ss.xx>` tags).
 - A tag inside a word (`do<00:03.40>lor`) splits it into `karaoke-syllable` spans, with the same three states. The word stays current while any of its syllables is.
 - `--karaoke-offset` / `data-offset`: where a line is relative to the current one (−1 previous, 0 current, 1 next…). `--karaoke-distance` is the same without the sign. Handy in `calc()`: `opacity: calc(1 - var(--karaoke-distance) * .2)`.
+- Images: write `<img …>` tags anywhere in the lyrics, e.g. `[00:01.00]<img src="low.jpg">Lorem <00:01.60><img src="rick.gif" class="roll">ipsum`. They become `<img class="karaoke-image">` with the same three states as the word they touch (or their line, without word timing). Paths are relative to the `.lrc` file. The `images` option says where they go: `'line'` (default) before/after their word's span, `'word'` inside it, `'aside'` all together in a `div.karaoke-images` next to `div.karaoke-lines`.
 - Events, for JS: `render`, `line`, `word`, `syllable`, `time` (every frame, with progress), `play`, `pause`, `end`, `resize`.
 
 The full reference is at the top of `karaoke.js`.
