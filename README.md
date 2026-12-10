@@ -48,6 +48,24 @@ The example song is Lorem Ipsum: four lines in 3/4 at 100 bpm. In the words vers
 - Images: write `<img …>` tags anywhere in the lyrics, e.g. `[00:01.00]<img src="low.jpg">Lorem <00:01.60><img src="rick.gif" class="roll">ipsum`. They become `<img class="karaoke-image">` with the same three states as the word they touch (or their line, without word timing). Paths are relative to the `.lrc` file. The `images` option says where they go: `'line'` (default) before/after their word's span, `'word'` inside it, `'aside'` all together in a `div.karaoke-images` next to `div.karaoke-lines`.
 - Events, for JS: `render`, `line`, `word`, `syllable`, `time` (every frame, with progress), `play`, `pause`, `end`, `resize`.
 
+## Writing the page's JS
+
+One command per line. The order doesn't matter: `play()` waits for `load()` to finish.
+
+```js
+const k = new Karaoke('#stage');     // where the lyrics go
+k.use('debug');                      // a plugin (more than one: one k.use() per plugin)
+k.use('yhchi', { oneWord: false });  // a plugin with options
+k.loop = true;                       // start over at the end
+k.maxGap = 2;                        // long silences last 2 seconds at most
+k.images = 'aside';                  // images: 'line' (default), 'word' or 'aside'
+k.load('song.lrc');
+k.play();
+k.pauseOnClick();                    // click anywhere to pause / play
+```
+
+Settings and their defaults: `loop = false`, `autoplay = false`, `compressWhitespace = true`, `maxGap = 1`, `images = 'line'`. A misspelled setting (`k.Loop = true`) prints a warning in the console.
+
 The full reference is at the top of `karaoke.js`.
 
 ## Making a plugin
@@ -79,9 +97,10 @@ To use it in a page:
 <main id="stage"></main>
 <script src="karaoke.js"></script>
 <script src="plugins/karaoke-jane-falling.js"></script>
-<script type="module">
-	const k = new Karaoke(document.getElementById('stage'), { plugins: ['jane-falling'] });
-	await k.load('song.lrc');
+<script>
+	const k = new Karaoke('#stage');
+	k.use('jane-falling');
+	k.load('song.lrc');
 	k.play();
 </script>
 ```

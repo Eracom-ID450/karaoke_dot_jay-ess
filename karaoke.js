@@ -14,9 +14,9 @@
 	</style>
 	<main id="stage"></main>
 	<script src="karaoke.js"></script>
-	<script type="module">
-		const k = new Karaoke(document.getElementById('stage'));
-		await k.load('song.lrc');
+	<script>
+		const k = new Karaoke('#stage');
+		k.load('song.lrc');
 		k.play();
 	</script>
  *
@@ -25,11 +25,14 @@
 	<main id="stage"></main>
 	<script src="karaoke.js"></script>
 	<script src="karaoke-debug.js"></script>
-	<script type="module">
-		const k = new Karaoke(document.getElementById('stage'), { plugins: ['debug'] });
-		await k.load('song.lrc');
+	<script>
+		const k = new Karaoke('#stage');
+		k.use('debug');
+		k.load('song.lrc');
 		k.play();
 	</script>
+ *
+ *   One command per line, in any order: play() waits for load() to finish.
  *
  * everything you can style
 	.karaoke {}
@@ -73,31 +76,40 @@
  *   which you can use to avoid conflicts in your styling code.
  *
  *
- * ── Options ────────────────────────────────────────────────────────────────────────────────
- *   compressWhitespace (true)  Empty stretches (intro, blank [mm:ss] lines) last at most `maxGap` seconds.
- *   maxGap             (1)     Max seconds an empty stretch may last when compressing.
- *   autoplay           (false) Start playing as soon as lyrics are loaded.
- *   loop               (false) Restart from the top when the song ends ('end' is not emitted).
- *   plugins            ([])    Plugins to use: 'name' or ['name', { ...options }].
- *   images             ('line') Where <img> tags from the .lrc go:
- *                              'line'  in the line, before or after their word's <span>
- *                              'word'  inside their word's <span>, before or after its text
- *                              'aside' all together in a div.karaoke-images next to div.karaoke-lines
- *   onLine, onWord, onEnd      Shortcuts for k.on('line' | 'word' | 'end', fn).
+ * ── Commands ───────────────────────────────────────────────────────────────────────────────
+ *   new Karaoke('#stage')   the element (or CSS selector) to put the lyrics in
+ *   k.use('name')           turn a plugin on; with options: k.use('yhchi', { oneWord: false })
+ *   k.load('song.lrc')      load the lyrics
+ *   k.play()  k.pause()  k.toggle()  k.stop()  k.seek(seconds)
+ *   k.pauseOnClick()        click anywhere to pause / play (or k.pauseOnClick('#stage'))
+ *   k.on('line', fn)        run fn when something happens (see Events)
  *
- * example with options:
-	<script type="module">
-		const k = new Karaoke(document.getElementById('stage'), {
-			compressWhitespace: true,                       // shorten long gaps…
-			maxGap: 2,                                      // …to 2 seconds at most
-			autoplay: true,                                 // start as soon as the .lrc is loaded
-			loop: true,                                     // and start over at the end
-			plugins: [['yhchi', { oneWord: false }]],       // a plugin, with its options
-			images: 'aside',                                // all images in div.karaoke-images
-			onLine: ({ index, line }) => console.log(index, line && line.text),
-		});
-		await k.load('song.lrc');
+ * ── Settings ───────────────────────────────────────────────────────────────────────────────
+ *   k.compressWhitespace = true   Empty stretches (intro, blank [mm:ss] lines) last at most `maxGap` seconds.
+ *   k.maxGap = 1                  Max seconds an empty stretch may last when compressing.
+ *   k.autoplay = false            Start playing as soon as lyrics are loaded.
+ *   k.loop = false                Restart from the top when the song ends ('end' is not emitted).
+ *   k.images = 'line'             Where <img> tags from the .lrc go:
+ *                                 'line'  in the line, before or after their word's <span>
+ *                                 'word'  inside their word's <span>, before or after its text
+ *                                 'aside' all together in a div.karaoke-images next to div.karaoke-lines
+ *   (the default value is shown). A misspelled setting (k.Loop = true) prints a warning in the console.
+ *
+ * example with settings:
+	<script>
+		const k = new Karaoke('#stage');
+		k.use('yhchi', { oneWord: false });
+		k.compressWhitespace = true;
+		k.maxGap = 2;
+		k.loop = true;
+		k.images = 'aside';
+		k.on('line', ({ index, line }) => console.log(index, line && line.text));
+		k.load('song.lrc');
+		k.play();
+		k.pauseOnClick();
 	</script>
+ *
+ *   The older form still works: new Karaoke(element, { loop: true, plugins: ['debug'], onLine: fn }).
  *
  * ── DOM ────────────────────────────────────────────────────────────────────────────────────
  *   <div class="karaoke karaoke-<plugin> [karaoke-playing]" style="--karaoke-index: 3">
@@ -141,6 +153,7 @@
  *   });
  *   k.use('name', options) adds the class `karaoke-name` to the container and runs the plugin;
  *   k.unuse('name') undoes it. A name nobody registered still gets its class: CSS-only plugins work.
+ *   A plugin can change settings like a page does, e.g. `k.images = 'aside';` in its setup.
  *
  * Enhanced LRC (word timing) looks like `[00:01.00]Lorem <00:01.60>ipsum <00:02.80>do<00:03.40>lor`.
  * Each <mm:ss.xx> tag is when the text after it starts; one inside a word splits it into syllables.
@@ -366,6 +379,22 @@
 
 	const registry = Object.create(null);
 
+	const SETTINGS = ['compressWhitespace', 'maxGap', 'autoplay', 'loop', 'images'];
+
+	// k.Loop = true would silently do nothing: warn instead, and suggest the right name.
+	// Names starting with _ are the engine's own and are left alone.
+	const warnUnknown = {
+		set(target, name, value) {
+			if (typeof name === 'string' && name[0] !== '_' && !(name in target)) {
+				const known = SETTINGS.find((s) => s.toLowerCase() === name.toLowerCase());
+				console.warn(known
+					? `karaoke.js: unknown setting "${name}", did you mean "${known}"?`
+					: `karaoke.js: unknown setting "${name}". Settings are: ${SETTINGS.join(', ')}.`);
+			}
+			return Reflect.set(target, name, value);
+		},
+	};
+
 	class Karaoke {
 		/** Register a plugin: setup(karaoke, options) may return a cleanup function. */
 		static plugin(name, setup) {
@@ -377,7 +406,13 @@
 
 		static parse(text) { return parse(text); }
 
+		/** `container`: an element or a CSS selector ('#stage'). */
 		constructor(container, options = {}) {
+			if (typeof container === 'string') {
+				const selector = container;
+				container = document.querySelector(selector);
+				if (!container) throw new Error(`karaoke.js: no element matches "${selector}"`);
+			}
 			this.container = container;
 			this.options = Object.assign(
 				{
@@ -407,29 +442,72 @@
 			this._tick = this._tick.bind(this);
 			this._base = null;      // URL of the .lrc, for image paths
 			this._imageWords = [];  // per line, the word index of each image (-1 = the line itself)
+			this._song = null;      // the parsed .lrc ({ meta, lines }), kept to rebuild when a setting changes
+			this._playWhenLoaded = false; // play() was called while the .lrc was still loading
+			this._offClick = null;
 
 			container.classList.add('karaoke');
 			this.linesEl = document.createElement('div');
 			this.linesEl.className = 'karaoke-lines';
 			container.replaceChildren(this.linesEl);
 			this.imagesEl = null;
-			if (this.options.images === 'aside') {
-				this.imagesEl = document.createElement('div');
-				this.imagesEl.className = 'karaoke-images';
-				container.append(this.imagesEl);
-			}
+			this._placeImagesEl();
 
 			if (typeof ResizeObserver !== 'undefined') {
 				this._resizeObserver = new ResizeObserver(() => this._emit('resize', {}));
 				this._resizeObserver.observe(container);
 			}
 
-			if (this.options.onLine) this.on('line', this.options.onLine);
-			if (this.options.onWord) this.on('word', this.options.onWord);
-			if (this.options.onEnd) this.on('end', this.options.onEnd);
+			// From here on, `self` is what the page and plugins get: it warns about misspelled settings.
+			const self = new Proxy(this, warnUnknown);
+			if (this.options.onLine) self.on('line', this.options.onLine);
+			if (this.options.onWord) self.on('word', this.options.onWord);
+			if (this.options.onEnd) self.on('end', this.options.onEnd);
 			for (const p of this.options.plugins) {
-				if (Array.isArray(p)) this.use(p[0], p[1]);
-				else this.use(p);
+				if (Array.isArray(p)) self.use(p[0], p[1]);
+				else self.use(p);
+			}
+			return self;
+		}
+
+		// ── settings ────────────────────────────────────────────────────────────
+		// k.loop = true, k.maxGap = 2… They can be set before or after load().
+
+		get compressWhitespace() { return this.options.compressWhitespace; }
+		set compressWhitespace(value) { this.options.compressWhitespace = value; this._rebuild(); }
+
+		get maxGap() { return this.options.maxGap; }
+		set maxGap(value) { this.options.maxGap = value; this._rebuild(); }
+
+		get autoplay() { return this.options.autoplay; }
+		set autoplay(value) { this.options.autoplay = value; }
+
+		get loop() { return this.options.loop; }
+		set loop(value) { this.options.loop = value; }
+
+		get images() { return this.options.images; }
+		set images(value) { this.options.images = value; this._placeImagesEl(); this._rebuild(); }
+
+		/** Click anywhere on the page (or on `target`) to pause / play. */
+		pauseOnClick(target = document) {
+			if (typeof target === 'string') target = document.querySelector(target);
+			if (this._offClick) this._offClick();
+			const toggle = () => this.toggle();
+			target.addEventListener('click', toggle);
+			this._offClick = () => target.removeEventListener('click', toggle);
+			return this;
+		}
+
+		// div.karaoke-images exists only with images: 'aside'.
+		_placeImagesEl() {
+			const aside = this.options.images === 'aside';
+			if (aside && !this.imagesEl) {
+				this.imagesEl = document.createElement('div');
+				this.imagesEl.className = 'karaoke-images';
+				this.container.append(this.imagesEl);
+			} else if (!aside && this.imagesEl) {
+				this.imagesEl.remove();
+				this.imagesEl = null;
 			}
 		}
 
@@ -492,6 +570,7 @@
 			this.pause();
 			for (const name of [...this._plugins.keys()]) this.unuse(name);
 			if (this._resizeObserver) this._resizeObserver.disconnect();
+			if (this._offClick) this._offClick();
 			this._listeners = Object.create(null);
 			this.container.classList.remove('karaoke', 'karaoke-playing');
 			this.container.style.removeProperty('--karaoke-index');
@@ -500,6 +579,7 @@
 
 		// ── loading ─────────────────────────────────────────────────────────────
 
+		// No need to `await` it: a play() called before the lyrics arrive waits for them.
 		async load(url) {
 			const res = await fetch(url);
 			if (!res.ok) throw new Error(`karaoke.js: failed to load ${url} (${res.status})`);
@@ -509,17 +589,25 @@
 		/** `base`: where image paths in the text are relative to (default: the page). */
 		loadText(text, base = null) {
 			this._base = base;
+			const wantsPlay = this._playWhenLoaded || this.options.autoplay;
 			this.pause();
 			this._elapsed = 0;
-			const { meta, lines } = parse(text);
-			const timeline = buildTimeline(lines, meta, this.options);
-			this.meta = meta;
+			this._song = parse(text);
+			this.meta = this._song.meta;
+			this._rebuild();
+			if (wantsPlay) this.play();
+			return this;
+		}
+
+		// (Re)build the timeline and the lyrics from the parsed .lrc, staying at the same time.
+		_rebuild() {
+			if (!this._song) return;
+			const time = this.currentTime;
+			const timeline = buildTimeline(this._song.lines, this._song.meta, this.options);
 			this.timeline = timeline.lines;
 			this._end = timeline.end;
 			this._render();
-			this._update(0);
-			if (this.options.autoplay) this.play();
-			return this;
+			this.seek(time);
 		}
 
 		// ── playback ────────────────────────────────────────────────────────────
@@ -533,6 +621,7 @@
 		get duration() { return this._end; }
 
 		play() {
+			if (!this._song) this._playWhenLoaded = true; // not loaded yet: play once it is
 			if (this.playing || !this.timeline.length) return this;
 			if (this._elapsed >= this.duration) this._elapsed = 0;
 			this.playing = true;
@@ -544,6 +633,7 @@
 		}
 
 		pause() {
+			this._playWhenLoaded = false;
 			if (!this.playing) return this;
 			this._elapsed = this.currentTime;
 			this.playing = false;
