@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>debug — words</title>
+	<link rel="stylesheet" href="../plugins/karaoke-debug.css">
+	<style>
+		body { margin: 0; }
+		#stage { position: fixed; inset: 0; }
+	</style>
+</head>
+<body>
+	<main id="stage"></main>
+	<script src="../karaoke.js"></script>
+	<script src="../plugins/karaoke-debug.js"></script>
+	<script>
+		const k = new Karaoke('#stage');
+		k.use('debug');
+		k.loop = true;
+		k.load('../lorem-ipsum_words.lrc');
+		k.play();
+		k.pauseOnClick();
+	</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+/* karaoke-yhchi — see karaoke-yhchi.js */
+
+.karaoke-yhchi {
+	background: #fff;
+	color: #000;
+}
+
+.karaoke-yhchi .karaoke-lines {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 4vw;
+}
+
+.karaoke-yhchi .karaoke-line {
+	display: none;
+	margin: 0;
+	font-family: Monaco, Menlo, "Courier New", monospace;
+	font-size: 10vh;
+	line-height: 1.1;
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+.karaoke-yhchi .karaoke-line.karaoke-current {
+	display: block;
+}
+
+/* one word at a time */
+.karaoke-yhchi:not(.karaoke-yhchi-lines) .karaoke-word:not(.karaoke-current) {
+	display: none;
+}
+
+/* a word sung in syllables appears syllable by syllable, already in its final place */
+.karaoke-yhchi:not(.karaoke-yhchi-lines) .karaoke-syllable.karaoke-future {
+	visibility: hidden;
+}
+
+/* whole line, words light up as they are sung */
+.karaoke-yhchi-lines .karaoke-word {
+	transition: opacity .08s;
+}
+.karaoke-yhchi-lines .karaoke-word.karaoke-future,
+.karaoke-yhchi-lines .karaoke-syllable.karaoke-future {
+	opacity: .2;
+}

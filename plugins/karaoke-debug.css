@@ -1,0 +1,74 @@
+/* karaoke-debug — see karaoke-debug.js. Every rule starts with .karaoke-debug, so it only
+   applies while the plugin is on. */
+
+.karaoke-debug {
+	overflow: auto;
+	padding: 1rem 1rem 30vh;
+	font: 15px/1.5 ui-monospace, Menlo, monospace;
+	color: #999;
+	background: #fff;
+}
+
+.karaoke-debug .karaoke-line {
+	margin: 0;
+}
+
+/* each line shows its offset from the current one: -1, 0, 1… */
+.karaoke-debug .karaoke-line::before {
+	content: attr(data-offset);
+	display: inline-block;
+	width: 4ch;
+	color: #ccc;
+}
+
+.karaoke-debug .karaoke-empty::after {
+	content: "(empty)";
+	color: #ddd;
+}
+
+.karaoke-debug .karaoke-line.karaoke-current {
+	color: #000;
+	background: #ffe98a;
+}
+
+.karaoke-debug .karaoke-line.karaoke-current .karaoke-word.karaoke-current {
+	background: #ffbf00;
+}
+
+.karaoke-debug .karaoke-line.karaoke-current .karaoke-word.karaoke-future {
+	color: #999;
+}
+
+/* split words: the current syllable is underlined, the ones still to come are grey */
+.karaoke-debug .karaoke-word.karaoke-current .karaoke-syllable.karaoke-current {
+	text-decoration: underline;
+}
+
+.karaoke-debug .karaoke-word.karaoke-current .karaoke-syllable.karaoke-future {
+	color: #999;
+}
+
+/* images: small, inline with the text, lit up while their word is sung */
+.karaoke-debug .karaoke-image {
+	height: 1.4em;
+	vertical-align: middle;
+	opacity: .35;
+}
+
+.karaoke-debug .karaoke-image.karaoke-current {
+	opacity: 1;
+	outline: 2px solid #ffbf00;
+}
+
+/* with images: 'aside', they sit in a row in the top right corner */
+.karaoke-debug .karaoke-images {
+	position: fixed;
+	top: 1rem;
+	right: 1rem;
+	display: flex;
+	gap: .5rem;
+}
+
+.karaoke-debug .karaoke-images .karaoke-image {
+	height: 3rem;
+}
