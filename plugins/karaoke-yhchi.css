@@ -28,6 +28,11 @@
 	display: block;
 }
 
+/* fit: the JS sets each line's font-size; the text stays on one row */
+.karaoke-yhchi-fit .karaoke-line {
+	white-space: nowrap;
+}
+
 /* one word at a time */
 .karaoke-yhchi:not(.karaoke-yhchi-lines) .karaoke-word:not(.karaoke-current) {
 	display: none;
