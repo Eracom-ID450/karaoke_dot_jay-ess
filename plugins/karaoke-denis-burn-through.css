@@ -5,7 +5,7 @@
 	--hot: #200;     /* …and when it ends */
 	background: #1b1714;
 	color: #f3ead8;
-	font-family: Georgia, "Times New Roman", serif;
+	/* font-family: Georgia, "Times New Roman", serif; */
 }
 
 /* All panels share one grid cell: a stack, each one filling the screen. */
