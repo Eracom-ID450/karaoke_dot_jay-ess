@@ -21,7 +21,7 @@ The example song is Lorem Ipsum: four lines in 3/4 at 100 bpm. In the words vers
 
 | plugin | what it does |
 | --- | --- |
-| `yhchi` | one big monospaced word (or line) at a time, black on white |
+| `yhchi` | one big monospaced word (or line) at a time, black on white; `{ fit: true }` sizes it to fill the window, whatever the font |
 | `spotify` | grey background; sung lines white, upcoming black; current line in the middle |
 | `apple` | current line pinned near the top, current word bold; upcoming lines faded and slightly blurred |
 | `alec-opacity-roll` | current line in the middle; lines get smaller and fainter away from it |
@@ -106,3 +106,5 @@ To use it in a page:
 ```
 
 Or copy `demos/debug_lines.html` / `demos/debug_words.html` and replace `debug` with your name; then add them to `index.html`.
+
+

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>minimal</title>
+	<style>
+		.karaoke-current { color: red; }
+	</style>
+</head>
+<body>
+	<main id="stage"></main>
+	<script src="../karaoke.js"></script>
+	<script>
+		const k = new Karaoke('#stage');
+		k.load('../lorem-ipsum_lines.lrc');
+		k.play();
+	</script>
+</body>
+</html>
