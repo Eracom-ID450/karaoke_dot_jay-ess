@@ -106,3 +106,5 @@ To use it in a page:
 ```
 
 Or copy `demos/debug_lines.html` / `demos/debug_words.html` and replace `debug` with your name; then add them to `index.html`.
+
+
