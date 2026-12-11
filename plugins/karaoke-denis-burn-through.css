@@ -1,6 +1,8 @@
 /* karaoke-denis-burn-through — see karaoke-denis-burn-through.js */
 
 .karaoke-denis-burn-through {
+	--cold: #000;    /* a panel when its line starts… */
+	--hot: #200;     /* …and when it ends */
 	background: #1b1714;
 	color: #f3ead8;
 	font-family: Georgia, "Times New Roman", serif;
@@ -24,7 +26,8 @@
 	text-align: center;
 	font-size: clamp(1.5rem, 4.5vw, 3.5rem);
 	line-height: 1.2;
-	background: #111;
+	/* --heat (0 → 1, set by the JS) mixes from --cold to --hot as the line is sung */
+	background: color-mix(in srgb, var(--hot) calc(var(--heat, 0) * 100%), var(--cold));
 	z-index: calc(100 - var(--karaoke-offset)); /* the current panel on top, the next one below */
 }
 

@@ -1,14 +1,15 @@
 /*!
  * karaoke-denis-burn-through — by Denis.
- * Each line is a full-screen panel, stacked on the next one. When the line is over, a hole
- * burns through the panel in 10 frames, with flames on its edge, and shows the next one.
+ * Each line is a full-screen panel, stacked on the next one. While the line is sung, its panel
+ * heats up from black to dark red. When the line is over, a hole burns through the panel in
+ * 10 frames, with flames on its edge, and shows the next one, still black.
  *
- *   k.use('denis-burn-through', { duration: 900, origin: 'center', flameSize: 400 })
+ *   k.use('denis-burn-through', { duration: 900, origin: 'center', flameSize: 700 })
  *
  * Options:
  *   duration  (900)       Burn time in milliseconds, for all 10 frames.
  *   origin    ('center')  Where the hole is: 'center' or 'random'.
- *   flameSize (400)       Height of the flames, in pixels of a 1920×1080 screen.
+ *   flameSize (700)       Height of the flames, in pixels of a 1920×1080 screen.
  *
  * The frames are denis-burn-through/rsrc_trou/trou01.svg … trou10.svg: one black shape each,
  * used as the hole in the panel's mask. Their units are pixels of a 1920×1080 screen, scaled
@@ -18,7 +19,7 @@
  */
 const denisFolder = new URL('denis-burn-through/', document.currentScript.src).href;
 
-Karaoke.plugin('denis-burn-through', function (k, { duration = 900, origin = 'center', flameSize = 400 } = {}) {
+Karaoke.plugin('denis-burn-through', function (k, { duration = 900, origin = 'center', flameSize = 700 } = {}) {
 	const frameNames = ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'];
 	const flameUrls = [1, 2, 3, 4, 5, 6].map((n) => `${denisFolder}rsrc_flamme/flamme${n}.png`);
 	flameUrls.forEach((url) => { new Image().src = url; }); // load them before the first burn
@@ -84,9 +85,15 @@ Karaoke.plugin('denis-burn-through', function (k, { duration = 900, origin = 'ce
 		flamesEl.replaceChildren();
 		for (const el of k.lineEls) {
 			el.classList.remove('denis-burning');
-			for (const name of ['--hole', '--hole-size', '--hole-position']) el.style.removeProperty(name);
+			for (const name of ['--hole', '--hole-size', '--hole-position', '--heat']) el.style.removeProperty(name);
 		}
 	}
+
+	// The current panel heats up while its line is sung: --heat goes from 0 to 1 (see the CSS).
+	k.on('time', ({ lineProgress }) => {
+		const el = k.lineEls[k.index];
+		if (el) el.style.setProperty('--heat', lineProgress);
+	});
 
 	k.on('render', reset);
 	k.on('line', ({ index, previous, previousEl }) => {
