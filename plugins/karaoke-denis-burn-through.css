@@ -1,52 +1,34 @@
 /* karaoke-denis-burn-through — see karaoke-denis-burn-through.js */
 
-/* --burn is the radius of the hole. Registering it lets the browser animate it smoothly. */
-@property --burn {
-	syntax: "<percentage>";
-	inherits: true;
-	initial-value: 0%;
-}
-
 .karaoke-denis-burn-through {
 	background: #1b1714;
-	color: #1b1714;
+	color: #f3ead8;
 	font-family: Georgia, "Times New Roman", serif;
 }
 
-/* All cards share one grid cell: a stack. */
+/* All panels share one grid cell: a stack, each one filling the screen. */
 .karaoke-denis-burn-through .karaoke-lines {
 	position: absolute;
 	inset: 0;
 	display: grid;
-	place-items: center;
+	grid-template: 100% / 100%;
 	overflow: hidden;
 }
 
 .karaoke-denis-burn-through .karaoke-line {
-	--depth: clamp(0, var(--karaoke-offset), 6); /* 0 = top card, 1 = the one below… */
 	grid-area: 1 / 1;
-	position: relative;
 	box-sizing: border-box;
-	width: min(80vw, 56rem);
-	min-height: min(50vh, 28rem);
 	margin: 0;
 	padding: 2em;
 	align-content: center; /* vertical centring, while words stay inline text */
 	text-align: center;
 	font-size: clamp(1.5rem, 4.5vw, 3.5rem);
 	line-height: 1.2;
-	background: #f3ead8;
-	border-radius: 6px;
-	box-shadow: 0 1px 0 rgba(0, 0, 0, .15), 0 18px 40px rgba(0, 0, 0, .45);
-	/* cards further down the stack peek out below, a little smaller and darker */
-	transform: translateY(calc(var(--depth) * 1.6vh)) scale(calc(1 - var(--depth) * .035));
-	filter: brightness(calc(1 - var(--depth) * .07));
-	opacity: clamp(0, calc(6 - var(--karaoke-offset)), 1);
-	z-index: calc(100 - var(--karaoke-offset));
-	transition: transform .45s ease, filter .45s, opacity .45s;
+	background: #111;
+	z-index: calc(100 - var(--karaoke-offset)); /* the current panel on top, the next one below */
 }
 
-/* within the top card, words not yet sung are lighter */
+/* within the current panel, words not yet sung are lighter */
 .karaoke-denis-burn-through .karaoke-word,
 .karaoke-denis-burn-through .karaoke-syllable {
 	transition: opacity .15s;
@@ -58,41 +40,31 @@
 
 /* ── the burn ─────────────────────────────────────────────────────────────── */
 
-.karaoke-denis-burn-through .karaoke-line.karaoke-past {
-	--depth: 0;
-	-webkit-mask-image: radial-gradient(circle at var(--burn-x, 50%) var(--burn-y, 50%),
-		transparent var(--burn), #000 calc(var(--burn) + .5%));
-	mask-image: radial-gradient(circle at var(--burn-x, 50%) var(--burn-y, 50%),
-		transparent var(--burn), #000 calc(var(--burn) + .5%));
-	animation: karaoke-burn var(--burn-duration, .9s) ease-in forwards;
-}
-
-/* glowing, charred rim just outside the hole */
-.karaoke-denis-burn-through .karaoke-line::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	border-radius: inherit;
-	pointer-events: none;
-	opacity: 0;
-	background: radial-gradient(circle at var(--burn-x, 50%) var(--burn-y, 50%),
-		transparent var(--burn),
-		#fff1b0 calc(var(--burn) + .3%),
-		#ff8a00 calc(var(--burn) + 1.2%),
-		#5a1d00 calc(var(--burn) + 3%),
-		rgba(60, 20, 0, .35) calc(var(--burn) + 6%),
-		transparent calc(var(--burn) + 10%));
-}
-.karaoke-denis-burn-through .karaoke-line.karaoke-past::after {
-	opacity: 1;
-}
-
-/* cards burnt longer ago are gone */
-.karaoke-denis-burn-through .karaoke-line.karaoke-past:not([data-offset="-1"]):not([data-offset="-2"]) {
+/* A sung panel is gone, unless it is still burning. */
+.karaoke-denis-burn-through .karaoke-line.karaoke-past:not(.denis-burning) {
 	visibility: hidden;
 }
 
-@keyframes karaoke-burn {
-	from { --burn: -2%; }
-	to   { --burn: 115%; }
+/* The JS sets --hole (one of the trouXX.svg frames), its size and its position.
+   The mask is the whole panel minus the hole (`exclude`). */
+.karaoke-denis-burn-through .karaoke-line.denis-burning {
+	mask-image: var(--hole), linear-gradient(#000, #000);
+	mask-size: var(--hole-size), 100% 100%;
+	mask-position: var(--hole-position), 0 0;
+	mask-repeat: no-repeat;
+	mask-composite: exclude;
+}
+
+/* the flames, on the edge of the hole: the bottom of each image is on an anchor point */
+.denis-flames,
+.denis-flames > div {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	pointer-events: none;
+	z-index: 1000;
+}
+.denis-flames img {
+	position: absolute;
+	transform: translate(-50%, -90%);
 }

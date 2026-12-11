@@ -25,7 +25,7 @@ The example song is Lorem Ipsum: four lines in 3/4 at 100 bpm. In the words vers
 | `spotify` | grey background; sung lines white, upcoming black; current line in the middle |
 | `apple` | current line pinned near the top, current word bold; upcoming lines faded and slightly blurred |
 | `alec-opacity-roll` | current line in the middle; lines get smaller and fainter away from it |
-| `denis-burn-through` | a stack of cards; each card burns away to show the next |
+| `denis-burn-through` | full-screen panels; a hole (10 SVG frames, flames on its edge) burns through each one to show the next |
 | `debug` | the raw engine output, lightly styled: the example to start from |
 
 ## What the engine gives you
